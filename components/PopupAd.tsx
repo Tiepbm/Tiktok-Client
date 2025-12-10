@@ -4,22 +4,24 @@ import { useEffect, useState } from "react";
 
 interface PopupAdProps {
   link: string;
-  /** optional: truyền key riêng cho từng bài, vd: `popup-${slug}` */
+  /** Nên truyền theo slug: popup-article-<slug> */
   storageKey?: string;
 }
 
 export default function PopupAd({ link, storageKey }: PopupAdProps) {
   const [open, setOpen] = useState(false);
 
-  // Chỉ check trên client
   useEffect(() => {
-    const key = storageKey || `popup_seen:${window.location.pathname}`;
-    const seen = window.localStorage.getItem(key);
+    const pathname = window.location.pathname;
+    const baseKey = storageKey || `popup_article_${pathname}`;
+    const today = new Date().toISOString().slice(0, 10); // yyyy-mm-dd
 
-    // Nếu đã xem → không hiện nữa
-    if (seen) return;
+    const lastShown = window.localStorage.getItem(baseKey);
 
-    // Chờ 3 giây rồi hiện popup
+    // Nếu hôm nay đã hiện popup cho bài này rồi → thôi, không hiện nữa
+    if (lastShown === today) return;
+
+    // Chờ 3s rồi mới hiện
     const timer = setTimeout(() => {
       setOpen(true);
     }, 3000);
@@ -28,11 +30,16 @@ export default function PopupAd({ link, storageKey }: PopupAdProps) {
   }, [storageKey]);
 
   const close = () => {
-    const key = storageKey || `popup_seen:${window.location.pathname}`;
-    window.localStorage.setItem(key, "1"); // đánh dấu đã xem
+    const pathname = window.location.pathname;
+    const baseKey = storageKey || `popup_article_${pathname}`;
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Đánh dấu: bài này đã hiện popup trong ngày hôm nay
+    window.localStorage.setItem(baseKey, today);
 
     setOpen(false);
-    // chuyển sang TikTok Shop, back lại vẫn về đúng trang hiện tại
+
+    // chuyển sang TikTok Shop
     window.location.href = link;
   };
 
@@ -40,16 +47,16 @@ export default function PopupAd({ link, storageKey }: PopupAdProps) {
 
   return (
       <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-        <div className="bg-white p-6 rounded-lg text-center w-80 shadow-lg">
+        <div className="bg-white p-6 rounded-lg text-center w-80 shadow-lg animate-fadeIn">
           <h3 className="text-lg font-semibold mb-2">Quảng cáo</h3>
           <p className="text-gray-600">
-            Mua sắm tại TikTok Shop với nhiều ưu đãi hấp dẫn 🎁
+            Mua sắm tại TikTok Shop với ưu đãi hấp dẫn 🎁
           </p>
           <button
               onClick={close}
               className="mt-4 w-full bg-pink-600 text-white py-2 rounded hover:bg-pink-700 transition"
           >
-            Đóng và chuyển đến TikTok Shop
+            Đóng & xem ưu đãi
           </button>
         </div>
       </div>
